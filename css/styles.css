@@ -482,12 +482,14 @@ body {
   border-radius: 13px;
   box-shadow: 0 0 0 1.5px var(--oro), 0 8px 20px rgba(74, 29, 26, 0.18);
   overflow: hidden;
+  touch-action: none;
   transition: gap 0.25s ease, padding 0.25s ease;
 }
 
 .tavoliere.risolto {
   gap: 0;
   padding: 0;
+  touch-action: auto;
 }
 
 .tessera {
@@ -502,13 +504,55 @@ body {
   background-image: url("../assets/puzzle-tazza.png");
   background-size: 300% 300%;
   padding: 0;
-  cursor: pointer;
-  transition: border-width 0.25s ease, border-radius 0.25s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  cursor: grab;
+  transition: border-width 0.25s ease, border-radius 0.25s ease, transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
 }
 
 .tavoliere.risolto .tessera {
   border-width: 0;
   border-radius: 0;
+}
+
+.tavoliere.risolto .tessera,
+.tessera:disabled {
+  cursor: default;
+}
+
+.tavoliere.trascinamento,
+.tavoliere.trascinamento .tessera,
+body.puzzle-trascinamento {
+  cursor: grabbing;
+}
+
+.tessera.trascinata {
+  opacity: 0.35;
+  border-style: dashed;
+  border-color: var(--oro);
+}
+
+.tessera.bersaglio-drop {
+  position: relative;
+  z-index: 2;
+  border-color: var(--oro);
+  box-shadow: 0 0 0 3px var(--oro), 0 6px 14px rgba(74, 29, 26, 0.26);
+  transform: scale(0.96);
+}
+
+.tessera-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  margin: 0;
+  border: 2px solid var(--oro);
+  border-radius: 8px;
+  background-color: var(--crema-scura);
+  background-image: url("../assets/puzzle-tazza.png");
+  background-size: 300% 300%;
+  box-shadow: 0 14px 28px rgba(74, 29, 26, 0.34), 0 0 0 2px rgba(212, 175, 55, 0.45);
+  pointer-events: none;
+  z-index: 30;
+  will-change: transform;
+  transform: translate3d(var(--ghost-x, 0px), var(--ghost-y, 0px), 0) scale(1.04);
 }
 
 .tessera.selezionata {
@@ -806,5 +850,14 @@ body {
   .btn:active,
   .area-fermo:active {
     transform: none;
+  }
+
+  .tessera.selezionata,
+  .tessera.bersaglio-drop {
+    transform: none;
+  }
+
+  .tessera-ghost {
+    transform: translate3d(var(--ghost-x, 0px), var(--ghost-y, 0px), 0);
   }
 }

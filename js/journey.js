@@ -64,7 +64,7 @@ const GIOCHI = [
   },
   {
     titolo: "Puzzle della Tazza",
-    istruzioni: "Rimetti in ordine le 9 tessere: tocca una tessera e poi quella con cui scambiarla.",
+    istruzioni: "Rimetti in ordine le 9 tessere: trascina una tessera su un'altra o toccane due per scambiarle.",
     crea: creaPuzzle
   },
   {

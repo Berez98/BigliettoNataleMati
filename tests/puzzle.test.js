@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { IMMAGINE_PUZZLE, mescolaTessere, scambia, risolto } from "../js/games/puzzle.js";
+import {
+  IMMAGINE_PUZZLE,
+  SOGLIA_TRASCINAMENTO,
+  mescolaTessere,
+  scambia,
+  risolto,
+  superaSogliaTrascinamento,
+  indiceTesseraNelPunto
+} from "../js/games/puzzle.js";
 
 const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -49,4 +57,41 @@ test("risolto riconosce solo l'ordine esatto", () => {
   assert.equal(risolto([0, 1, 2, 3, 4, 5, 6, 7, 8]), true);
   assert.equal(risolto([1, 0, 2, 3, 4, 5, 6, 7, 8]), false);
   assert.equal(risolto([8, 7, 6, 5, 4, 3, 2, 1, 0]), false);
+});
+
+test("superaSogliaTrascinamento applica correttamente la soglia", () => {
+  assert.equal(SOGLIA_TRASCINAMENTO, 8);
+  assert.equal(superaSogliaTrascinamento(0, 0), false);
+  assert.equal(superaSogliaTrascinamento(3, 4), false);
+  assert.equal(superaSogliaTrascinamento(8, 0), true);
+  assert.equal(superaSogliaTrascinamento(0, -8), true);
+  assert.equal(superaSogliaTrascinamento(6, 6), true);
+  assert.equal(superaSogliaTrascinamento(3, 4, 5), true);
+  assert.equal(superaSogliaTrascinamento(3, 4, 6), false);
+});
+
+test("indiceTesseraNelPunto individua la tessera corretta, i bordi e i punti esterni", () => {
+  const griglia = [];
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      griglia.push({
+        left: c * 105,
+        top: r * 105,
+        right: c * 105 + 100,
+        bottom: r * 105 + 100
+      });
+    }
+  }
+  assert.equal(indiceTesseraNelPunto(griglia, 50, 50), 0);
+  assert.equal(indiceTesseraNelPunto(griglia, 155, 50), 1);
+  assert.equal(indiceTesseraNelPunto(griglia, 260, 260), 8);
+  assert.equal(indiceTesseraNelPunto(griglia, 0, 0), 0);
+  assert.equal(indiceTesseraNelPunto(griglia, 100, 100), 0);
+  assert.equal(indiceTesseraNelPunto(griglia, 105, 105), 4);
+  assert.equal(indiceTesseraNelPunto(griglia, 102, 50), -1);
+  assert.equal(indiceTesseraNelPunto(griglia, 50, 102), -1);
+  assert.equal(indiceTesseraNelPunto(griglia, -1, 50), -1);
+  assert.equal(indiceTesseraNelPunto(griglia, 320, 50), -1);
+  assert.equal(indiceTesseraNelPunto(griglia, 50, 320), -1);
+  assert.equal(indiceTesseraNelPunto([], 50, 50), -1);
 });

@@ -198,6 +198,94 @@
       registra(tessere()[0].classList.contains("selezionata"), "S11 tessera selezionata evidenziata");
       tocca(tessere()[0]);
       registra(!tessere()[0].classList.contains("selezionata"), "S12 secondo tocco annulla la selezione");
+
+      const centroDi = (el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      };
+      const emettiPointer = (target, tipo, { x, y, pointerId = 1 }) => {
+        target.dispatchEvent(new win.PointerEvent(tipo, {
+          bubbles: true,
+          cancelable: true,
+          pointerId,
+          pointerType: "mouse",
+          button: 0,
+          clientX: x,
+          clientY: y
+        }));
+      };
+      const trascina = (daEl, punti, { pointerId = 1, durante } = {}) => {
+        const start = centroDi(daEl);
+        emettiPointer(daEl, "pointerdown", { x: start.x, y: start.y, pointerId });
+        for (const p of punti) {
+          emettiPointer(win, "pointermove", { x: p.x, y: p.y, pointerId });
+        }
+        if (durante) durante();
+        const fine = punti[punti.length - 1];
+        emettiPointer(win, "pointerup", { x: fine.x, y: fine.y, pointerId });
+      };
+
+      const t0 = tessere()[0];
+      const t1 = tessere()[1];
+      const t2 = tessere()[2];
+      const pezzoPrima0 = pezzoDi(t0);
+      const pezzoPrima1 = pezzoDi(t1);
+      const centro1 = centroDi(t1);
+      tocca(t2);
+      registra(t2.classList.contains("selezionata"), "S-dnd preparazione selezione t2");
+      let ghostAttivo = false;
+      let ghostFixed = false;
+      let origineAttenuata = false;
+      let bersaglioEvidenziato = false;
+      let selezioneAzzerata = false;
+      trascina(t0, [centro1], {
+        pointerId: 10,
+        durante: () => {
+          const ghost = doc.querySelector(".tessera-ghost");
+          ghostAttivo = !!ghost;
+          ghostFixed = !!ghost && ghost.parentElement === doc.body && getComputedStyle(ghost).position === "fixed";
+          origineAttenuata = t0.classList.contains("trascinata");
+          bersaglioEvidenziato = t1.classList.contains("bersaglio-drop");
+          selezioneAzzerata = !t2.classList.contains("selezionata");
+        }
+      });
+      registra(ghostAttivo && ghostFixed && origineAttenuata && bersaglioEvidenziato && selezioneAzzerata,
+        "S-dnd feedback visivo attivo e selezione precedente azzerata",
+        `ghost=${ghostAttivo} fixed=${ghostFixed} orig=${origineAttenuata} dest=${bersaglioEvidenziato} reset=${selezioneAzzerata}`);
+      registra(pezzoDi(t0) === pezzoPrima1 && pezzoDi(t1) === pezzoPrima0,
+        "S-dnd scambio effettivo di dataset.pezzo");
+      registra(!doc.querySelector(".tessera-ghost") && !t0.classList.contains("trascinata") && !t1.classList.contains("bersaglio-drop"),
+        "S-dnd pulizia del ghost e delle classi al rilascio");
+      tocca(t1);
+      registra(!t1.classList.contains("selezionata"), "S-dnd click sintetico post-rilascio ignorato");
+      await aspetta(20);
+
+      const ordinePrimaStessa = tessere().map(pezzoDi).join(",");
+      const centro0 = centroDi(t0);
+      let ghostStessa = false;
+      trascina(t0, [{ x: centro0.x + 20, y: centro0.y }, centro0], {
+        pointerId: 11,
+        durante: () => { ghostStessa = !!doc.querySelector(".tessera-ghost"); }
+      });
+      registra(ghostStessa && tessere().map(pezzoDi).join(",") === ordinePrimaStessa && !doc.querySelector(".tessera-ghost"),
+        "S-dnd rilascio sulla stessa tessera annullato senza scambio");
+      await aspetta(20);
+
+      const ordinePrimaFuori = tessere().map(pezzoDi).join(",");
+      const tavRect = doc.querySelector(".tavoliere").getBoundingClientRect();
+      let ghostFuori = false;
+      trascina(t0, [{ x: tavRect.right + 40, y: tavRect.bottom + 40 }], {
+        pointerId: 12,
+        durante: () => { ghostFuori = !!doc.querySelector(".tessera-ghost"); }
+      });
+      registra(ghostFuori && tessere().map(pezzoDi).join(",") === ordinePrimaFuori && !doc.querySelector(".tessera-ghost"),
+        "S-dnd rilascio fuori dal tavoliere annullato senza scambio");
+      await aspetta(20);
+
+      registra($("gioco-istruzioni").textContent.includes("trascina"), "S-dnd istruzioni aggiornate con il trascinamento");
+      registra(getComputedStyle(doc.querySelector(".tavoliere")).touchAction === "none",
+        "S-dnd touch-action none sul tavoliere attivo",
+        getComputedStyle(doc.querySelector(".tavoliere")).touchAction);
       nessunOverflow("puzzle");
       verificaTocchi("puzzle");
 
@@ -210,6 +298,9 @@
       }
       const tavoliereEl = doc.querySelector(".tavoliere");
       registra(tavoliereEl.classList.contains("risolto"), "S-ris tavoliere risolto dopo l'ultimo scambio");
+      registra(getComputedStyle(tavoliereEl).touchAction === "auto",
+        "S-dnd touch-action ripristinato a auto a puzzle risolto",
+        getComputedStyle(tavoliereEl).touchAction);
       registra(tessere().every((t) => t.disabled), "S-ris tessere disabilitate a soluzione");
       registra(doc.querySelector(".anteprima").hidden, "S-ris anteprima nascosta a soluzione");
       await aspetta(400);
