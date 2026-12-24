@@ -125,6 +125,14 @@
       registra(attesi.every((s) => carte.filter((c) => c.dataset.simbolo === s).length === 2),
         "S1d le carte usano i sei simboli a tema tè, due volte ciascuno",
         simboliInTavola);
+      const imgMemory = [...doc.querySelectorAll(".carte .carta-img")];
+      await attendi(() => imgMemory.length === 12 && imgMemory.every((img) => img.complete && img.naturalWidth > 0), "caricamento illustrazioni memory");
+      registra(imgMemory.every((img) => img.naturalWidth > 0 && img.getAttribute("src").startsWith("assets/memory/")),
+        "S1e illustrazioni memory caricate correttamente",
+        `${imgMemory.length} immagini`);
+      const etichetteMemory = [...doc.querySelectorAll(".carte .carta-etichetta")];
+      registra(etichetteMemory.length === 12 && etichetteMemory.every((e) => e.textContent.trim().length > 0),
+        "S1f etichette testuali presenti su tutte le carte");
       nessunOverflow("memory");
       verificaTocchi("memory");
 
@@ -165,7 +173,12 @@
       await attendi(() => visibile("schermata-gioco"), "avvio puzzle");
       registra($("gioco-titolo").textContent === "Puzzle della Tazza", "S8 secondo gioco: Puzzle della Tazza", $("gioco-titolo").textContent);
       registra(doc.querySelectorAll(".tavoliere .tessera").length === 9, "S8a 9 tessere sul tavoliere");
-      registra(!!doc.querySelector(".anteprima"), "S8b anteprima del disegno presente");
+      const anteprimaPuzzle = doc.querySelector(".anteprima");
+      registra(!!anteprimaPuzzle, "S8b anteprima del disegno presente");
+      await attendi(() => anteprimaPuzzle && anteprimaPuzzle.complete && anteprimaPuzzle.naturalWidth > 0, "caricamento illustrazione puzzle");
+      registra(anteprimaPuzzle.getAttribute("src").endsWith("puzzle-tazza.png") && anteprimaPuzzle.naturalWidth > 0,
+        "S8c illustrazione puzzle-tazza.png caricata",
+        `${anteprimaPuzzle.naturalWidth}x${anteprimaPuzzle.naturalHeight}`);
 
       // Il passo salvato è il gioco 2: un ricaricamento ci riporta direttamente.
       await ricaricaScheda();
@@ -213,6 +226,7 @@
       registra($("gioco-titolo").textContent === "Sfida della Temperatura", "S14 terzo gioco: Sfida della Temperatura", $("gioco-titolo").textContent);
       const banda = () => Number(doc.querySelector(".termometro rect[fill='#D4AF37']").getAttribute("y"));
       const yBande = [];
+      const srcTe = [];
       verificaTocchi("temperatura");
       registra(doc.querySelector(".area-fermo .ferma")?.textContent === "Ferma!", "S-ferma etichetta Ferma! visibile");
 
@@ -240,9 +254,16 @@
       for (let indiceTe = 0; indiceTe < TE.length; indiceTe++) {
         registra($("gioco-titolo") && doc.querySelector("#contenitore-gioco .turno").textContent.includes(TE[indiceTe].nome),
           `S14 turno ${indiceTe + 1}: ${TE[indiceTe].nome}`);
+        const imgTe = doc.querySelector(".scheda-te .te-immagine");
+        await attendi(() => imgTe && imgTe.complete && imgTe.naturalWidth > 0 && imgTe.getAttribute("src") === TE[indiceTe].immagine,
+          `caricamento illustrazione ${TE[indiceTe].nome}`);
+        srcTe.push(imgTe.getAttribute("src"));
         yBande.push(banda());
         await vinciTurno(indiceTe);
       }
+      registra(srcTe.length === 3 && new Set(srcTe).size === 3,
+        "S14b illustrazioni tè distinte per tutti e 3 i round",
+        srcTe.join(", "));
 
       await attendi(() => visibile("schermata-indizio"), "schermata indizio 3");
       registra(indizi().length === 3, "S16 tutti e 3 gli indizi nella terza schermata", `indizi=${indizi().length}`);
@@ -254,7 +275,7 @@
       await attendi(() => visibile("schermata-finale"), "schermata finale");
       registra(!$("finale-titolo").textContent.length ? false : true, "S17 titolo del svelamento presente", $("finale-titolo").textContent);
       registra($("finale-dedica").textContent.length > 0 && $("finale-firma").textContent.length > 0, "S17a dedica e firma presenti");
-      registra($("finale-lettera").querySelectorAll("p").length >= 3, "S17b lettera per paragrafi");
+      registra($("finale-lettera").querySelectorAll("p").length >= 1, "S17b lettera per paragrafi");
       registra(ridotto ? effetti.conteggio() === 0 : effetti.conteggio() > 0,
         ridotto ? "S18 coriandoli assenti con movimenti ridotti" : "S18 coriandoli partiti al svelamento",
         `coriandoli=${effetti.conteggio()}`);

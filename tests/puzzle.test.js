@@ -1,6 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mescolaTessere, scambia, risolto } from "../js/games/puzzle.js";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { IMMAGINE_PUZZLE, mescolaTessere, scambia, risolto } from "../js/games/puzzle.js";
+
+const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+test("l'illustrazione del puzzle esiste e tazza.svg non è più usata", () => {
+  assert.equal(IMMAGINE_PUZZLE, "assets/puzzle-tazza.png");
+  const img = path.join(radice, IMMAGINE_PUZZLE);
+  assert.ok(fs.existsSync(img), "manca assets/puzzle-tazza.png");
+  assert.ok(fs.statSync(img).size > 0, "assets/puzzle-tazza.png è vuota");
+  assert.equal(fs.existsSync(path.join(radice, "assets/tazza.svg")), false, "assets/tazza.svg va rimossa");
+  const puzzleJs = fs.readFileSync(path.join(radice, "js/games/puzzle.js"), "utf8");
+  const css = fs.readFileSync(path.join(radice, "css/styles.css"), "utf8");
+  assert.equal(puzzleJs.includes("tazza.svg"), false);
+  assert.equal(css.includes("tazza.svg"), false);
+});
 
 function rndSeed(seed) {
   let s = seed >>> 0;

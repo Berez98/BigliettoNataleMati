@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SIMBOLI, creaMazzo, mescola, creaPartita } from "../js/games/memory.js";
+import { SIMBOLI, IMMAGINI, creaMazzo, mescola, creaPartita } from "../js/games/memory.js";
 
 const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -11,10 +11,18 @@ test("i simboli del mazzo sono quelli a tema tè richiesti", () => {
   assert.deepEqual([...SIMBOLI].sort(), ["agrume", "bustina", "camomilla", "cannella", "foglia-verde", "vapore"]);
 });
 
-test("lo sprite di index.html contiene esattamente i sei simboli del mazzo", () => {
+test("ogni simbolo ha un'illustrazione PNG locale e index.html non contiene vecchi simboli #sim-*", () => {
+  assert.deepEqual(Object.keys(IMMAGINI).sort(), [...SIMBOLI].sort());
+  for (const simbolo of SIMBOLI) {
+    const rel = IMMAGINI[simbolo];
+    assert.ok(rel.startsWith("assets/memory/") && rel.endsWith(".png"), `percorso inatteso: ${rel}`);
+    const full = path.join(radice, rel);
+    assert.ok(fs.existsSync(full), `file mancante: ${rel}`);
+    assert.ok(fs.statSync(full).size > 0, `file vuoto: ${rel}`);
+  }
   const html = fs.readFileSync(path.join(radice, "index.html"), "utf8");
   const ids = [...html.matchAll(/<symbol id="(sim-[^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids.sort(), [...SIMBOLI].map((s) => `sim-${s}`).sort());
+  assert.deepEqual(ids, []);
 });
 
 function rndSeed(seed) {

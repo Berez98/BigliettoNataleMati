@@ -9,6 +9,10 @@ export const NOMI = {
   camomilla: "Fiore di camomilla"
 };
 
+export const IMMAGINI = Object.fromEntries(
+  SIMBOLI.map((simbolo) => [simbolo, `assets/memory/${simbolo}.png`])
+);
+
 export function mescola(elementi, rnd = Math.random) {
   const risultato = [...elementi];
   for (let i = risultato.length - 1; i > 0; i--) {
@@ -62,6 +66,12 @@ export function creaPartita(mazzo = creaMazzo()) {
 }
 
 export function crea(contenitore, { onWin }) {
+  if (typeof Image !== "undefined") {
+    for (const src of Object.values(IMMAGINI)) {
+      const img = new Image();
+      img.src = src;
+    }
+  }
   const partita = creaPartita();
   const totale = partita.carte.length;
   const lista = document.createElement("ul");
@@ -75,12 +85,15 @@ export function crea(contenitore, { onWin }) {
     bottone.dataset.simbolo = carta.simbolo;
     const interno = document.createElement("span");
     interno.className = "carta-interno";
+    interno.setAttribute("aria-hidden", "true");
     const retro = document.createElement("span");
     retro.className = "carta-faccia carta-retro";
     retro.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#foglia"/></svg>';
     const fronte = document.createElement("span");
     fronte.className = "carta-faccia carta-fronte";
-    fronte.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#sim-${carta.simbolo}"/></svg>`;
+    fronte.innerHTML =
+      `<span class="carta-cornice"><img class="carta-img" src="${IMMAGINI[carta.simbolo]}" alt="" decoding="async"></span>` +
+      `<span class="carta-etichetta">${NOMI[carta.simbolo]}</span>`;
     interno.append(retro, fronte);
     bottone.append(interno);
     voce.append(bottone);

@@ -53,17 +53,19 @@ I colori del tema sono definiti una sola volta nel blocco `:root` di `css/styles
 ## Struttura
 
 ```
-index.html               unica pagina: schermate e sprite SVG dei simboli
+index.html               unica pagina: schermate e fregi SVG decorativi
 servi.mjs                static server di anteprima, senza dipendenze
-css/styles.css           tema "Natale Caldo", layout mobile-first
+css/styles.css           tema "Natale Caldo" in stile cartolina natalizia
 js/config.js             contenuti modificabili (intro, indizi, finale)
 js/main.js               avvio: applica la configurazione, nevicata, percorso
 js/journey.js            sequenza del percorso, progresso salvato e cambio schermata
-js/effects.js            nevicata e coriandoli su canvas
+js/effects.js            nevicata morbida e coriandoli su canvas
 js/games/memory.js       Memory degli Aromi
 js/games/puzzle.js       Puzzle della Tazza
 js/games/temperature.js  Sfida della Temperatura
-assets/tazza.svg         disegno usato da tessere e anteprima del puzzle
+assets/memory/*.png      6 illustrazioni acquerello per il Memory degli Aromi
+assets/puzzle-tazza.png  illustrazione acquerello usata da tessere e anteprima del puzzle
+assets/te/*.png          3 illustrazioni acquerello dedicate ai tè della temperatura
 assets/foto-senaposto.svg immagine di ripiego per la foto
 tests/*.test.js          test della logica con node --test
 tests/smoke.html         percorso completo automatizzato

@@ -1,34 +1,32 @@
 export default {
   intro: {
-    title: "Buon Natale, Matilde",
-    text: "Prima di strappare la carta, tre piccole prove ti aspettano. Superale una alla volta: ognuna ti regalerà un indizio sul regalo che ti aspetta sotto l'albero."
+    title: "Buon Natale, Mati!",
+    text: "Pensavi che saresti rimasta anche quest'anno senza biglietto sul regalo? Forse più o meno è così, ma ho preparato per te una serie di sfide per compensare e darti qualche indizio. Buon divertimento!"
   },
   clues: [
     {
       label: "Indizio 1",
-      text: "Gli aromi che hai appena abbinato viaggiano in compagnia: il regalo li porta tutti con sé, basta sapere come liberarli."
+      text: "Lo sai cosa si fa con tutti questi aromi? Passa al prossimo gioco per scoprirlo!"
     },
     {
       label: "Indizio 2",
-      text: "L'immagine che hai rimesso in ordine è il ritratto del protagonista delle tue colazioni, ogni mattina, per molti anni."
+      text: "Una buona tazza di tè! Ma non tutte le tazze di tè sono uguali... Ogni tipo di tè vuole la sua temperatura. Riesci a portare l'acqua alla temperatura giusta con il prossimo gioco?"
     },
     {
       label: "Indizio 3",
-      text: "Le tue mani sanno aspettare, le sue no: per lui i gradi contano al punto esatto. Non ti resta che aprire e scoprire."
+      text: "Hai completato tutte le sfide! Adesso hai tutti gli elementi: riesci a indovinare cosa ti aspetta?"
     }
   ],
   finale: {
-    title: "Il tuo regalo ti aspetta",
-    dedication: "Per te, da chi ti vuole bene",
+    title: "Eccoci alla fine!",
+    dedication: "Sei pronta a scartare il regalo?",
     photo: {
       src: "assets/foto-noi.jpg",
       alt: "La nostra foto"
     },
     letter: [
-      "Carissima Matilde, questo Natale volevamo farti un pensiero che restasse con te ogni giorno, non solo sotto l'albero.",
-      "Speriamo che il piccolo percorso di indizi ti abbia fatto sorridere e che il regalo, adesso che l'hai capito (o quasi), ti sia piaciuto quanto ci abbiamo divertito a prepararlo.",
-      "Ti vogliamo un anno pieno di momenti caldi, profumati e da condividere, una tazza alla volta. Buon Natale!"
+      "Mati, anche quest'anno siamo stati dietro a mille cose e il prossimo avrà mille nuove sfide che ci aspettano. La cosa importante, però, rimane trovarsi insieme tra noi, con la famiglia e con gli amici per fermarsi e bere una tazza di tè."
     ],
-    signature: "Con amore, [il tuo nome]"
+    signature: "Andrea"
   }
 };

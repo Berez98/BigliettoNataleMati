@@ -1,4 +1,5 @@
 export const LATO = 3;
+export const IMMAGINE_PUZZLE = "assets/puzzle-tazza.png";
 
 export function sattolo(n, rnd = Math.random) {
   const p = Array.from({ length: n }, (_, i) => i);
@@ -24,6 +25,10 @@ export function risolto(posizioni) {
 }
 
 export function crea(contenitore, { onWin }) {
+  if (typeof Image !== "undefined") {
+    const img = new Image();
+    img.src = IMMAGINE_PUZZLE;
+  }
   let posizioni = mescolaTessere();
   let selezionata = null;
   let finito = false;
@@ -31,10 +36,17 @@ export function crea(contenitore, { onWin }) {
 
   const cornice = document.createElement("div");
   cornice.className = "puzzle";
+  const anteprimaBox = document.createElement("figure");
+  anteprimaBox.className = "anteprima-box";
   const anteprima = document.createElement("img");
   anteprima.className = "anteprima";
-  anteprima.src = "assets/tazza.svg";
+  anteprima.src = IMMAGINE_PUZZLE;
   anteprima.alt = "Anteprima del disegno completo";
+  anteprima.decoding = "async";
+  const didascalia = document.createElement("figcaption");
+  didascalia.className = "anteprima-didascalia";
+  didascalia.textContent = "Modello";
+  anteprimaBox.append(anteprima, didascalia);
   const tavoliere = document.createElement("div");
   tavoliere.className = "tavoliere";
   const esito = document.createElement("p");
@@ -53,7 +65,7 @@ export function crea(contenitore, { onWin }) {
     tessere.push(bottone);
     tavoliere.append(bottone);
   }
-  cornice.append(anteprima, tavoliere);
+  cornice.append(anteprimaBox, tavoliere);
   contenitore.append(cornice, esito);
 
   function applica(bottone) {
@@ -92,6 +104,7 @@ export function crea(contenitore, { onWin }) {
       finito = true;
       tavoliere.classList.add("risolto");
       anteprima.hidden = true;
+      anteprimaBox.hidden = true;
       tessere.forEach((bottone) => {
         bottone.disabled = true;
       });

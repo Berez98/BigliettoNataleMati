@@ -20,19 +20,20 @@ export function creaEffetti(canvas) {
   }
 
   function creaFiocco(giaInSchermo) {
+    const dorato = Math.random() < 0.22;
     return {
       x: Math.random() * larghezza,
       y: giaInSchermo ? Math.random() * altezza : -8,
-      r: 1 + Math.random() * 2.4,
-      v: 18 + Math.random() * 30,
+      r: dorato ? 1.1 + Math.random() * 1.9 : 1.3 + Math.random() * 2.5,
+      v: 16 + Math.random() * 28,
       deriva: Math.random() * 2 * Math.PI,
-      velocitaDeriva: 0.4 + Math.random() * 0.8
+      velocitaDeriva: 0.4 + Math.random() * 0.8,
+      dorato
     };
   }
 
   function disegna(dt) {
     ctx.clearRect(0, 0, larghezza, altezza);
-    ctx.fillStyle = "#FAF3E0";
     for (const f of fiocchi) {
       if (!ridotto) {
         f.deriva += f.velocitaDeriva * dt;
@@ -42,7 +43,8 @@ export function creaEffetti(canvas) {
         if (f.x < -10) f.x = larghezza + 8;
         if (f.x > larghezza + 10) f.x = -8;
       }
-      ctx.globalAlpha = 0.35 + (f.r / 3.4) * 0.45;
+      ctx.globalAlpha = f.dorato ? 0.34 + (f.r / 3.8) * 0.36 : 0.45 + (f.r / 3.8) * 0.45;
+      ctx.fillStyle = f.dorato ? "#EBD07A" : "#FFFBF0";
       ctx.beginPath();
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();

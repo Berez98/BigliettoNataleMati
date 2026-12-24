@@ -1,6 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { TE, MIN, MAX, VELOCITA, giudica, turnoFinale, temperaturaA } from "../js/games/temperature.js";
+
+const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+test("ogni tè ha un'illustrazione PNG locale distinta in assets/te/", () => {
+  const immagini = TE.map((t) => t.immagine);
+  assert.equal(new Set(immagini).size, TE.length);
+  for (const rel of immagini) {
+    assert.ok(typeof rel === "string" && rel.startsWith("assets/te/") && rel.endsWith(".png"), `percorso inatteso: ${rel}`);
+    const full = path.join(radice, rel);
+    assert.ok(fs.existsSync(full), `file mancante: ${rel}`);
+    assert.ok(fs.statSync(full).size > 0, `file vuoto: ${rel}`);
+  }
+});
 
 test("la tabella ha 3 tè con intervalli di 5 gradi, distinti e dentro la scala", () => {
   assert.equal(TE.length, 3);
