@@ -1,0 +1,35 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mescolaTessere, scambia, risolto } from "../js/games/puzzle.js";
+
+function rndSeed(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+test("su 1000 mescolamenti ogni tessera è presente e nessuna parte al suo posto", () => {
+  for (let seed = 1; seed <= 1000; seed++) {
+    const p = mescolaTessere(9, rndSeed(seed));
+    assert.equal(p.length, 9, `seed ${seed}: numero di tessere errato`);
+    assert.deepEqual([...p].sort(), [0, 1, 2, 3, 4, 5, 6, 7, 8], `seed ${seed}: tessere mancanti o duplicate`);
+    p.forEach((v, i) => {
+      assert.notEqual(v, i, `seed ${seed}: la tessera ${v} è già nella posizione ${i}`);
+    });
+  }
+});
+
+test("scambia inverte due posizioni senza toccare le altre", () => {
+  const p = [2, 0, 1, 5, 3, 4, 8, 6, 7];
+  const q = scambia(p, 0, 2);
+  assert.deepEqual(q, [1, 0, 2, 5, 3, 4, 8, 6, 7]);
+  assert.deepEqual(p, [2, 0, 1, 5, 3, 4, 8, 6, 7], "l'array originale non deve cambiare");
+});
+
+test("risolto riconosce solo l'ordine esatto", () => {
+  assert.equal(risolto([0, 1, 2, 3, 4, 5, 6, 7, 8]), true);
+  assert.equal(risolto([1, 0, 2, 3, 4, 5, 6, 7, 8]), false);
+  assert.equal(risolto([8, 7, 6, 5, 4, 3, 2, 1, 0]), false);
+});

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <rect width="800" height="600" fill="#FAF3E0"/>
+  <rect x="26" y="26" width="748" height="548" rx="26" fill="none" stroke="#D4AF37" stroke-width="10"/>
+  <rect x="52" y="52" width="696" height="496" rx="16" fill="none" stroke="#7B1E26" stroke-width="4" opacity="0.35"/>
+  <path d="M330 250 c-30 -42 -90 -20 -90 24 c0 36 48 66 90 96 c42 -30 90 -60 90 -96 c0 -44 -60 -66 -90 -24 Z" fill="#7B1E26"/>
+  <path d="M480 320 c-21 -29 -63 -14 -63 17 c0 25 34 46 63 67 c29 -21 63 -42 63 -67 c0 -31 -42 -47 -63 -17 Z" fill="#D4AF37"/>
+  <text x="400" y="536" text-anchor="middle" font-family="Georgia, serif" font-size="34" fill="#1E4D3B">Aggiungi qui la vostra foto</text>
+</svg>

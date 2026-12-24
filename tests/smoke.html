@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Smoke</title>
+  <style>
+    body { font-family: monospace; background: #fff; margin: 16px; }
+    iframe { width: 100%; height: 700px; border: 1px solid #ccc; }
+    pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <iframe id="sito" src="../index.html" title="sito"></iframe>
+  <pre id="esiti">in attesa</pre>
+  <script type="module">
+    const { TE, MIN, VELOCITA } = await import("../js/games/temperature.js");
+    const { CHIAVE_PROGRESSO } = await import("../js/journey.js");
+
+    const esiti = [];
+    const pannello = document.getElementById("esiti");
+    function registra(ok, nome, dettaglio = "") {
+      esiti.push(`${ok ? "OK" : "KO"} ${nome}${dettaglio ? " — " + dettaglio : ""}`);
+      pannello.textContent = esiti.join("\n");
+      if (!ok) document.title = "SMOKE:FAIL";
+    }
+    const aspetta = (ms) => new Promise((r) => setTimeout(r, ms));
+    function attendi(controllo, nome, tentativi = 400) {
+      return new Promise((risolvi, rifiuta) => {
+        const passo = () => {
+          let valore;
+          try { valore = controllo(); } catch { valore = false; }
+          if (valore) return risolvi(valore);
+          if (--tentativi <= 0) return rifiuta(new Error("timeout: " + nome));
+          setTimeout(passo, 50);
+        };
+        passo();
+      });
+    }
+
+    const inizio = Date.now();
+    function nonScaduto() {
+      return Date.now() - inizio < 180000;
+    }
+
+    try {
+      const scheda = document.getElementById("sito");
+      await attendi(
+        () => scheda.contentDocument &&
+          scheda.contentDocument.readyState === "complete" &&
+          scheda.contentDocument.getElementById("schermata-intro"),
+        "primo caricamento"
+      );
+
+      // Il percorso salva il progresso: ogni esecuzione riparte pulita.
+      try { scheda.contentWindow.localStorage.removeItem(CHIAVE_PROGRESSO); } catch {}
+      function ricaricaScheda() {
+        return new Promise((risolvi) => {
+          scheda.addEventListener("load", () => risolvi(), { once: true });
+          scheda.contentWindow.location.reload();
+        });
+      }
+      await ricaricaScheda();
+
+      let doc, win, $, visibile, tocca, effetti;
+      function acquisisci() {
+        doc = scheda.contentDocument;
+        win = scheda.contentWindow;
+        $ = (id) => doc.getElementById(id);
+        visibile = (id) => !$(id).hidden;
+        tocca = (el) => el.dispatchEvent(new win.MouseEvent("click", { bubbles: true, cancelable: true }));
+        effetti = win.document.getElementById("effetti").__effetti;
+      }
+      acquisisci();
+
+      await attendi(() => visibile("schermata-intro") && $("intro-titolo").textContent.length > 0, "caricamento intro");
+
+      const ridotto = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function nessunOverflow(nome) {
+        const radice = doc.documentElement;
+        registra(radice.scrollWidth <= radice.clientWidth, "S3 nessuno scorrimento orizzontale — " + nome,
+          `scrollWidth=${radice.scrollWidth} clientWidth=${radice.clientWidth}`);
+      }
+
+      function verificaTocchi(nome) {
+        const piccoli = [...doc.querySelectorAll("main button")]
+          .filter((b) => b.offsetParent !== null)
+          .map((b) => b.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0)
+          .filter((r) => Math.min(r.width, r.height) < 44);
+        registra(piccoli.length === 0, "S20 aree di tocco >= 44px — " + nome,
+          piccoli.length ? `${piccoli.length} elementi sotto 44px` : "");
+      }
+
+      function pixelNeve() {
+        const canvas = win.document.getElementById("effetti");
+        const dati = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+        let n = 0;
+        for (let i = 3; i < dati.length; i += 12) if (dati[i] > 0) n++;
+        return n;
+      }
+
+      const foglieAccese = () => doc.querySelectorAll("#progresso .foglia.accesa").length;
+      const indizi = () => [...doc.querySelectorAll("#lista-indizi .indizio")];
+
+      registra(visibile("schermata-intro") && !visibile("schermata-gioco") && !visibile("schermata-indizio") && !visibile("schermata-finale"),
+        "S0 all'avvio solo l'intro è visibile");
+      registra(foglieAccese() === 0, "S0a intro: 3 foglie spente");
+      registra($("contenitore-gioco").childElementCount === 0, "S0b nessun gioco avviato all'apertura");
+      registra(effetti.ridotto === ridotto, "S0c stato movimenti ridotti", `ridotto=${effetti.ridotto}`);
+      registra(effetti.nevicata() === 48, "S0d nevicata presente");
+      registra(pixelNeve() > 100, "S0e nevicata disegnata sul canvas", `pixel=${pixelNeve()}`);
+      nessunOverflow("intro");
+      verificaTocchi("intro");
+
+      tocca($("btn-inizia"));
+      await attendi(() => visibile("schermata-gioco"), "avvio memory");
+      registra($("gioco-titolo").textContent === "Memory degli Aromi", "S1 primo gioco: Memory degli Aromi", $("gioco-titolo").textContent);
+      const carte = [...doc.querySelectorAll(".carte .carta")];
+      registra(carte.length === 12, "S1a 12 carte sul tavolo", `trovate ${carte.length}`);
+      registra(carte.every((c) => !c.classList.contains("scoperta")), "S1b tutte coperte all'avvio");
+      registra(carte.every((c) => (c.getAttribute("aria-label") || "").includes(", coperta")), "S1c nome accessibile neutro da coperte");
+      const attesi = ["foglia-verde", "bustina", "cannella", "agrume", "vapore", "camomilla"];
+      const simboliInTavola = [...new Set(carte.map((c) => c.dataset.simbolo))].sort().join(",");
+      registra(attesi.every((s) => carte.filter((c) => c.dataset.simbolo === s).length === 2),
+        "S1d le carte usano i sei simboli a tema tè, due volte ciascuno",
+        simboliInTavola);
+      nessunOverflow("memory");
+      verificaTocchi("memory");
+
+      const simbolo = (c) => c.dataset.simbolo;
+      const perSimbolo = {};
+      carte.forEach((c) => { (perSimbolo[simbolo(c)] ||= []).push(c); });
+      const primaCarta = carte[0];
+      const cartaDiversa = carte.find((c) => simbolo(c) !== simbolo(primaCarta));
+      tocca(primaCarta);
+      tocca(cartaDiversa);
+      await aspetta(60);
+      registra(primaCarta.classList.contains("scoperta") && cartaDiversa.classList.contains("scoperta"), "S4 due carte scoperte in attesa");
+      const terza = carte.find((c) => c !== primaCarta && c !== cartaDiversa);
+      tocca(terza);
+      registra(!terza.classList.contains("scoperta"), "S5 terzo tocco ignorato durante il confronto");
+      await aspetta(1100);
+      registra(!primaCarta.classList.contains("scoperta") && !cartaDiversa.classList.contains("scoperta"), "S6 coppia sbagliata ricoperta dopo la pausa");
+
+      for (const coppia of Object.values(perSimbolo)) {
+        tocca(coppia[0]);
+        tocca(coppia[1]);
+        await aspetta(90);
+      }
+      await attendi(() => visibile("schermata-indizio"), "schermata indizio 1");
+      registra(indizi().length === 1, "S7 dopo il memory solo l'indizio 1 è visibile", `indizi=${indizi().length}`);
+      registra(indizi()[0].classList.contains("nuovo"), "S7a indizio 1 in evidenza");
+      registra(foglieAccese() === 1, "S7b prima foglia accesa, altre spente");
+      nessunOverflow("indizio 1");
+
+      // Ricaricamento sulla schermata indizio: la stessa schermata torna, con il pulsante per proseguire.
+      await ricaricaScheda();
+      acquisisci();
+      await attendi(() => visibile("schermata-indizio"), "ripristino della schermata indizio 1");
+      registra(indizi().length === 1 && indizi()[0].classList.contains("nuovo"), "S-ripr1 indizio 1 di nuovo visibile dopo il ricaricamento", `indizi=${indizi().length}`);
+      registra(foglieAccese() === 1, "S-ripr1 prima foglia accesa dopo il ricaricamento");
+
+      tocca($("btn-prosegui"));
+      await attendi(() => visibile("schermata-gioco"), "avvio puzzle");
+      registra($("gioco-titolo").textContent === "Puzzle della Tazza", "S8 secondo gioco: Puzzle della Tazza", $("gioco-titolo").textContent);
+      registra(doc.querySelectorAll(".tavoliere .tessera").length === 9, "S8a 9 tessere sul tavoliere");
+      registra(!!doc.querySelector(".anteprima"), "S8b anteprima del disegno presente");
+
+      // Il passo salvato è il gioco 2: un ricaricamento ci riporta direttamente.
+      await ricaricaScheda();
+      acquisisci();
+      await attendi(() => visibile("schermata-gioco") && $("gioco-titolo").textContent === "Puzzle della Tazza", "ripristino del gioco 2");
+      registra(doc.querySelectorAll(".tavoliere .tessera").length === 9, "S-ripresa 9 tessere pronte dopo il ricaricamento");
+      registra(foglieAccese() === 1, "S-ripresa prima foglia accesa dopo il ricaricamento");
+      nessunOverflow("puzzle dopo il ricaricamento");
+      verificaTocchi("puzzle dopo il ricaricamento");
+
+      const tessere = () => [...doc.querySelectorAll(".tessera")];
+      const pezzoDi = (t) => Number(t.dataset.pezzo);
+      const posDi = (t) => Number(t.dataset.pos);
+      registra(tessere().every((t) => pezzoDi(t) !== posDi(t)), "S9 nessuna tessera già al suo posto");
+      registra(new Set(tessere().map(pezzoDi)).size === 9, "S10 tutte e 9 le porzioni presenti una volta");
+      tocca(tessere()[0]);
+      registra(tessere()[0].classList.contains("selezionata"), "S11 tessera selezionata evidenziata");
+      tocca(tessere()[0]);
+      registra(!tessere()[0].classList.contains("selezionata"), "S12 secondo tocco annulla la selezione");
+      nessunOverflow("puzzle");
+      verificaTocchi("puzzle");
+
+      for (let p = 0; p < 9; p++) {
+        const t = tessere();
+        const dove = t.findIndex((x) => pezzoDi(x) === p);
+        if (dove === p) continue;
+        tocca(t[dove]);
+        tocca(t[p]);
+      }
+      const tavoliereEl = doc.querySelector(".tavoliere");
+      registra(tavoliereEl.classList.contains("risolto"), "S-ris tavoliere risolto dopo l'ultimo scambio");
+      registra(tessere().every((t) => t.disabled), "S-ris tessere disabilitate a soluzione");
+      registra(doc.querySelector(".anteprima").hidden, "S-ris anteprima nascosta a soluzione");
+      await aspetta(400);
+      registra(getComputedStyle(tavoliereEl).columnGap === "0px", "S-ris gap a zero dopo la transizione", getComputedStyle(tavoliereEl).columnGap);
+      const bordoTessera = getComputedStyle(tessere()[0]).borderTopWidth;
+      registra(bordoTessera === "0px", "S-ris bordo tessera a zero dopo la transizione", bordoTessera);
+      await attendi(() => visibile("schermata-indizio"), "schermata indizio 2");
+      registra(indizi().length === 2, "S13 indizio 2 in evidenza con il 1 sotto", `indizi=${indizi().length}`);
+      registra(indizi()[1].classList.contains("nuovo") && !indizi()[0].classList.contains("nuovo"), "S13a solo il nuovo è in evidenza");
+      registra(foglieAccese() === 2, "S13b due foglie accese");
+
+      tocca($("btn-prosegui"));
+      await attendi(() => visibile("schermata-gioco"), "avvio temperatura");
+      registra($("gioco-titolo").textContent === "Sfida della Temperatura", "S14 terzo gioco: Sfida della Temperatura", $("gioco-titolo").textContent);
+      const banda = () => Number(doc.querySelector(".termometro rect[fill='#D4AF37']").getAttribute("y"));
+      const yBande = [];
+      verificaTocchi("temperatura");
+      registra(doc.querySelector(".area-fermo .ferma")?.textContent === "Ferma!", "S-ferma etichetta Ferma! visibile");
+
+      async function vinciTurno(indiceTe) {
+        const t = TE[indiceTe];
+        const area = doc.querySelector(".area-fermo");
+        const esitoEl = () => doc.querySelector("#contenitore-gioco .esito").textContent;
+        await aspetta(150);
+        area.dispatchEvent(new win.PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+        await aspetta(100);
+        const feedback = esitoEl();
+        registra(/Troppo (freddo|caldo)/.test(feedback), `S15 feedback fuori intervallo sul ${t.nome}`, feedback);
+        await aspetta(1000);
+        const campione = area.dataset.temp;
+        await attendi(() => area.dataset.temp !== campione, `ripartenza del cursore per ${t.nome}`);
+        const v1 = Number(area.dataset.temp);
+        const origine = performance.now() - (v1 - MIN) / VELOCITA;
+        const attesa = ((t.min + t.max) / 2 - MIN) / VELOCITA - (performance.now() - origine);
+        if (attesa > 0) await aspetta(attesa);
+        area.dispatchEvent(new win.PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+        registra(/Perfetto/.test(esitoEl()), `S23 stop in banda sul ${t.nome}`, esitoEl());
+        await aspetta(1200);
+      }
+
+      for (let indiceTe = 0; indiceTe < TE.length; indiceTe++) {
+        registra($("gioco-titolo") && doc.querySelector("#contenitore-gioco .turno").textContent.includes(TE[indiceTe].nome),
+          `S14 turno ${indiceTe + 1}: ${TE[indiceTe].nome}`);
+        yBande.push(banda());
+        await vinciTurno(indiceTe);
+      }
+
+      await attendi(() => visibile("schermata-indizio"), "schermata indizio 3");
+      registra(indizi().length === 3, "S16 tutti e 3 gli indizi nella terza schermata", `indizi=${indizi().length}`);
+      registra(indizi()[2].classList.contains("nuovo"), "S16a indizio 3 in evidenza");
+      registra(foglieAccese() === 3, "S16b tre foglie accese");
+      registra($("btn-prosegui").textContent === "Apri il biglietto", "S16c invito finale al biglietto", $("btn-prosegui").textContent);
+
+      tocca($("btn-prosegui"));
+      await attendi(() => visibile("schermata-finale"), "schermata finale");
+      registra(!$("finale-titolo").textContent.length ? false : true, "S17 titolo del svelamento presente", $("finale-titolo").textContent);
+      registra($("finale-dedica").textContent.length > 0 && $("finale-firma").textContent.length > 0, "S17a dedica e firma presenti");
+      registra($("finale-lettera").querySelectorAll("p").length >= 3, "S17b lettera per paragrafi");
+      registra(ridotto ? effetti.conteggio() === 0 : effetti.conteggio() > 0,
+        ridotto ? "S18 coriandoli assenti con movimenti ridotti" : "S18 coriandoli partiti al svelamento",
+        `coriandoli=${effetti.conteggio()}`);
+
+      // Ricaricamento sul biglietto: la pagina torna, senza ripetere l'effetto festoso.
+      await ricaricaScheda();
+      acquisisci();
+      await attendi(() => visibile("schermata-finale"), "ripristino della pagina finale");
+      registra(effetti.conteggio() === 0, "S-riprF coriandoli non ripetuti al ripristino", `coriandoli=${effetti.conteggio()}`);
+      registra($("finale-titolo").textContent.length > 0, "S-riprF pagina finale completa dopo il ricaricamento");
+
+      nessunOverflow("finale");
+      verificaTocchi("finale");
+      registra(!!doc.querySelector(".polaroid #finale-foto"), "S-pola foto dentro la cornice Polaroid");
+      const rigioca = $("btn-rigioca");
+      registra(rigioca.getBoundingClientRect().height >= 44, "S-rigioca pulsante Rigioca presente e toccabile", `${Math.round(rigioca.getBoundingClientRect().height)}px`);
+
+      const foto = $("finale-foto");
+      foto.src = "assets/foto-inesistente.jpg";
+      await attendi(() => foto.getAttribute("src").endsWith("foto-senaposto.svg"), "ripiego della foto");
+      await attendi(() => foto.naturalWidth > 0, "caricamento foto di riserva");
+      registra(foto.style.display !== "none" && visibile("schermata-finale"), "S19 foto mancante: segnaposto a tema e schermata utilizzabile");
+
+      const risorse = win.performance.getEntriesByType("resource").map((r) => r.name);
+      registra(risorse.length >= 5 && risorse.every((nome) => nome.startsWith(win.location.origin)),
+        "S21 solo richieste same-origin", `${risorse.length} risorse`);
+      registra(yBande.length === 3 && new Set(yBande).size === 3, "S22 intervallo evidenziato per ogni tè", `y=${yBande.join(",")}`);
+
+      // Rigioca: il progresso viene cancellato e si riparte dall'intro.
+      tocca(rigioca);
+      await attendi(() => visibile("schermata-intro"), "ritorno all'intro dopo Rigioca");
+      registra(foglieAccese() === 0, "S-rigioca foglie spente dopo Rigioca");
+      registra($("contenitore-gioco").childElementCount === 0, "S-rigioca nessun gioco montato");
+      let chiaveRestante = "lettura impossibile";
+      try { chiaveRestante = win.localStorage.getItem(CHIAVE_PROGRESSO); } catch {}
+      registra(chiaveRestante === null, "S-rigioca progresso cancellato", String(chiaveRestante));
+      await ricaricaScheda();
+      acquisisci();
+      await attendi(() => visibile("schermata-intro") && $("intro-titolo").textContent.length > 0, "intro dopo il ricaricamento post-Rigioca");
+    } catch (errore) {
+      registra(false, "eccezione durante il percorso", errore && errore.message);
+    }
+
+    const tuttoOk = esiti.every((riga) => riga.startsWith("OK"));
+    document.title = tuttoOk && nonScaduto() ? "SMOKE:OK" : "SMOKE:FAIL";
+    pannello.textContent = esiti.join("\n");
+  </script>
+</body>
+</html>
